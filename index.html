@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后端检测器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .output-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 4px solid #4facfe;
+        }
+
+        .output-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .output-textarea {
+            background: #2d3748;
+            color: #e2e8f0;
+            border: none;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .method-selector {
+            margin-bottom: 20px;
+        }
+
+        .method-selector label {
+            margin-right: 15px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .method-selector input[type="radio"] {
+            margin-right: 5px;
+        }
+
+        .method-selector input[type="radio"]:checked + label {
+            color: #4facfe;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 25px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.8em;
+        }
+
+        .close {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close:hover {
+            transform: scale(1.2);
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        .modal-body {
+            padding: 30px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .help-section {
+            margin-bottom: 30px;
+        }
+
+        .help-section h3 {
+            color: #4facfe;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #e1e5e9;
+            padding-bottom: 8px;
+        }
+
+        .help-section p {
+            margin-bottom: 12px;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .help-section ul {
+            margin: 15px 0;
+            padding-left: 25px;
+        }
+
+        .help-section li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+            color: #555;
+        }
+
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e1e5e9;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #333;
+            overflow-x: auto;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .tip-box {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .tip-box h4 {
+            color: #0c5460;
+            margin: 0 0 10px 0;
+            font-size: 1.1em;
+        }
+
+        .tip-box p {
+            margin: 0;
+            color: #0c5460;
+        }
+
+        /* 输入框带按钮的样式 */
+        .input-with-button {
+            position: relative;
+            display: flex;
+            align-items: stretch;
+        }
+
+        .input-with-button textarea {
+            flex: 1;
+            border-right: none;
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .format-btn {
+            padding: 0 15px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            min-width: 50px;
+        }
+
+        .format-btn:hover {
+            background: linear-gradient(135deg, #218838 0%, #1ea085 100%);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 后端检测器</h1>
+            <p>专业的API测试工具，支持多种HTTP方法和自定义请求头</p>
+        </div>
+        
+        <div class="content">
+            <form id="requestForm">
+                <div class="form-group">
+                    <label for="url">完整URL地址</label>
+                    <input type="url" id="url" name="url" placeholder="https://api.example.com/endpoint" required>
+                </div>
+
+                <div class="method-selector">
+                    <label>请求方法：</label>
+                    <input type="radio" id="get" name="method" value="GET" checked>
+                    <label for="get">GET</label>
+                    <input type="radio" id="post" name="method" value="POST">
+                    <label for="post">POST</label>
+                    <input type="radio" id="put" name="method" value="PUT">
+                    <label for="put">PUT</label>
+                    <input type="radio" id="delete" name="method" value="DELETE">
+                    <label for="delete">DELETE</label>
+                    <input type="radio" id="patch" name="method" value="PATCH">
+                    <label for="patch">PATCH</label>
+                </div>
+
+                <div class="form-group">
+                    <label for="headers">请求头 (JSON格式)</label>
+                    <div class="input-with-button">
+                        <textarea id="headers" name="headers" placeholder='{"Content-Type": "application/json", "Authorization": "Bearer your-token"}'></textarea>
+                        <button type="button" class="format-btn" onclick="formatJSON('headers')" title="格式化JSON">🔧</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="body">请求体 (JSON格式)</label>
+                    <div class="input-with-button">
+                        <textarea id="body" name="body" placeholder='{"key": "value", "number": 123}'></textarea>
+                        <button type="button" class="format-btn" onclick="formatJSON('body')" title="格式化JSON">🔧</button>
+                    </div>
+                </div>
+
+                <div class="buttons">
+                    <button type="submit" class="btn btn-primary">🚀 发送测试请求</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm()">🗑️ 清空表单</button>
+                    <button type="button" class="btn btn-danger" onclick="clearOutput()">❌ 清空输出</button>
+                    <button type="button" class="btn btn-secondary" onclick="showHelp()">❓ 使用说明</button>
+                </div>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在发送请求，请稍候...</p>
+            </div>
+
+            <div class="output-section">
+                <h3>📤 响应结果</h3>
+                <textarea id="output" class="output-textarea" readonly placeholder="响应结果将在这里显示..."></textarea>
+                <div id="status" class="status" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 帮助模态框 -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📚 后端检测器使用说明</h2>
+                <span class="close" onclick="closeHelp()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="help-section">
+                    <h3>🎯 工具简介</h3>
+                    <p>后端检测器是一个专业的API测试工具，可以帮助开发者快速测试和调试各种HTTP接口。支持多种HTTP方法，自定义请求头和请求体，并提供详细的响应信息。</p>
+                </div>
+
+                <div class="help-section">
+                    <h3>🚀 基本使用步骤</h3>
+                    <ol>
+                        <li><span class="highlight">输入URL</span>：在URL输入框中输入完整的API端点地址</li>
+                        <li><span class="highlight">选择方法</span>：选择合适的HTTP请求方法（GET、POST、PUT、DELETE、PATCH）</li>
+                        <li><span class="highlight">设置请求头</span>：根据需要添加自定义请求头（JSON格式）</li>
+                        <li><span class="highlight">输入请求体</span>：对于POST、PUT等方法，可以输入JSON格式的请求体</li>
+                        <li><span class="highlight">发送请求</span>：点击"发送测试请求"按钮执行测试</li>
+                        <li><span class="highlight">查看结果</span>：在输出区域查看详细的响应信息</li>
+                    </ol>
+                </div>
+
+                <div class="help-section">
+                    <h3>📝 输入格式说明</h3>
+                    
+                    <h4>URL格式</h4>
+                    <p>必须包含完整的协议和域名，例如：</p>
+                    <div class="code-block">https://api.example.com/users
+https://jsonplaceholder.typicode.com/posts/1
+http://localhost:3000/api/data</div>
+
+                    <h4>请求头格式（JSON）</h4>
+                    <p>使用标准的JSON格式，每个键值对代表一个请求头：</p>
+                    <div class="code-block">{
+  "Content-Type": "application/json",
+  "Authorization": "Bearer your-token-here",
+  "User-Agent": "MyApp/1.0",
+  "Accept": "application/json"
+}</div>
+
+                    <h4>请求体格式（JSON）</h4>
+                    <p>同样使用JSON格式，根据API需求定义数据结构：</p>
+                    <div class="code-block">{
+  "name": "张三",
+  "email": "zhangsan@example.com",
+  "age": 25,
+  "active": true
+}</div>
+                </div>
+
+                <div class="help-section">
+                    <h3>🔧 功能按钮说明</h3>
+                    <ul>
+                        <li><span class="highlight">🚀 发送测试请求</span>：执行API测试，发送HTTP请求</li>
+                        <li><span class="highlight">🗑️ 清空表单</span>：清空所有输入字段，重新开始</li>
+                        <li><span class="highlight">❌ 清空输出</span>：清空响应结果显示区域</li>
+                        <li><span class="highlight">📝 加载示例</span>：加载预设的示例数据，快速开始测试</li>
+                        <li><span class="highlight">❓ 使用说明</span>：显示本帮助文档</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3>📊 输出结果说明</h3>
+                    <p>响应结果包含以下信息：</p>
+                    <ul>
+                        <li><span class="highlight">status</span>：HTTP状态码</li>
+                        <li><span class="highlight">statusText</span>：状态描述</li>
+                        <li><span class="highlight">headers</span>：响应头信息</li>
+                        <li><span class="highlight">data</span>：响应体数据</li>
+                        <li><span class="highlight">timestamp</span>：请求时间戳</li>
+                        <li><span class="highlight">requestInfo</span>：请求信息（方法、URL、请求头、请求体）</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3>💡 使用技巧</h3>
+                    <div class="tip-box">
+                        <h4>🔑 认证测试</h4>
+                        <p>在请求头中添加Authorization字段来测试需要认证的API：<code>"Authorization": "Bearer your-jwt-token"</code></p>
+                    </div>
+                    
+                    <div class="tip-box">
+                        <h4>📋 常见状态码</h4>
+                        <p>200: 成功 | 201: 创建成功 | 400: 请求错误 | 401: 未授权 | 403: 禁止访问 | 404: 未找到 | 500: 服务器错误</p>
+                    </div>
+
+                    <div class="tip-box">
+                        <h4>🔄 调试流程</h4>
+                        <p>建议先使用GET方法测试接口连通性，再使用POST等方法测试具体功能。注意检查请求头和请求体格式是否正确。</p>
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3>⚠️ 注意事项</h3>
+                    <ul>
+                        <li>确保URL格式正确，包含协议（http://或https://）</li>
+                        <li>JSON格式必须严格遵循语法规则，注意引号、逗号等符号</li>
+                        <li>某些API可能需要特定的请求头才能正常工作</li>
+                        <li>跨域请求可能受到浏览器安全策略限制</li>
+                        <li>敏感信息（如密码、token）请勿在测试环境中使用</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3>🆘 常见问题</h3>
+                    <div class="tip-box">
+                        <h4>Q: 为什么请求失败？</h4>
+                        <p>A: 可能的原因包括：URL错误、网络问题、服务器不可用、请求格式错误等。请检查输入信息和网络连接。</p>
+                    </div>
+                    
+                    <div class="tip-box">
+                        <h4>Q: JSON解析错误怎么办？</h4>
+                        <p>A: 请检查JSON格式是否正确，可以使用在线JSON验证工具进行验证。特别注意引号、逗号、括号的匹配。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('requestForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const url = document.getElementById('url').value;
+            const method = document.querySelector('input[name="method"]:checked').value;
+            const headersText = document.getElementById('headers').value;
+            const bodyText = document.getElementById('body').value;
+            
+            // 显示加载状态
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('status').style.display = 'none';
+            
+            try {
+                // 解析请求头
+                let headers = {};
+                if (headersText.trim()) {
+                    try {
+                        // 尝试修复常见的JSON格式问题
+                        let cleanedHeadersText = headersText
+                            .replace(/'/g, '"')  // 将单引号替换为双引号
+                            .replace(/(\w+):\s*([^",\s]+)(?=\s*,|\s*})/g, '$1: "$2"'); // 为没有引号的值添加引号
+                        
+                        headers = JSON.parse(cleanedHeadersText);
+                    } catch (error) {
+                        throw new Error('请求头JSON格式错误: ' + error.message + '\n\n请检查：\n1. 是否使用了双引号而不是单引号\n2. 所有值是否都用引号包围\n3. 最后一个属性后是否有逗号');
+                    }
+                }
+                
+                // 解析请求体
+                let body = null;
+                if (bodyText.trim() && method !== 'GET') {
+                    try {
+                        // 尝试修复常见的JSON格式问题
+                        let cleanedBodyText = bodyText
+                            .replace(/'/g, '"')  // 将单引号替换为双引号
+                            .replace(/(\w+):\s*([^",\s]+)(?=\s*,|\s*})/g, '$1: "$2"'); // 为没有引号的值添加引号
+                        
+                        body = JSON.parse(cleanedBodyText);
+                    } catch (error) {
+                        throw new Error('请求体JSON格式错误: ' + error.message + '\n\n请检查：\n1. 是否使用了双引号而不是单引号\n2. 所有值是否都用引号包围\n3. 最后一个属性后是否有逗号');
+                    }
+                }
+                
+                // 准备请求选项
+                const requestOptions = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...headers
+                    }
+                };
+                
+                // 如果有请求体，添加到选项中
+                if (body) {
+                    requestOptions.body = JSON.stringify(body);
+                }
+                
+                // 发送请求
+                const response = await fetch(url, requestOptions);
+                
+                // 获取响应数据
+                let responseData;
+                const contentType = response.headers.get('content-type');
+                
+                if (contentType && contentType.includes('application/json')) {
+                    responseData = await response.json();
+                } else {
+                    responseData = await response.text();
+                }
+                
+                // 构建输出结果
+                const result = {
+                    status: response.status,
+                    statusText: response.statusText,
+                    headers: Object.fromEntries(response.headers.entries()),
+                    data: responseData,
+                    timestamp: new Date().toISOString(),
+                    requestInfo: {
+                        method: method,
+                        url: url,
+                        requestHeaders: headers,
+                        requestBody: body
+                    }
+                };
+                
+                // 显示结果
+                document.getElementById('output').value = JSON.stringify(result, null, 2);
+                
+                // 显示状态
+                const statusDiv = document.getElementById('status');
+                statusDiv.style.display = 'block';
+                
+                if (response.ok) {
+                    statusDiv.className = 'status success';
+                    statusDiv.textContent = `✅ 请求成功！状态码: ${response.status}`;
+                } else {
+                    statusDiv.className = 'status error';
+                    statusDiv.textContent = `❌ 请求失败！状态码: ${response.status}`;
+                }
+                
+            } catch (error) {
+                // 显示错误信息
+                const errorResult = {
+                    error: error.message,
+                    timestamp: new Date().toISOString(),
+                    requestInfo: {
+                        method: method,
+                        url: url,
+                        requestHeaders: headersText ? JSON.parse(headersText) : {},
+                        requestBody: bodyText ? JSON.parse(bodyText) : null
+                    }
+                };
+                
+                document.getElementById('output').value = JSON.stringify(errorResult, null, 2);
+                
+                const statusDiv = document.getElementById('status');
+                statusDiv.style.display = 'block';
+                statusDiv.className = 'status error';
+                statusDiv.textContent = `❌ 请求错误: ${error.message}`;
+                
+            } finally {
+                // 隐藏加载状态
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+        
+        function clearForm() {
+            document.getElementById('url').value = '';
+            document.getElementById('headers').value = '';
+            document.getElementById('body').value = '';
+            document.getElementById('status').style.display = 'none';
+        }
+        
+        function clearOutput() {
+            document.getElementById('output').value = '';
+            document.getElementById('status').style.display = 'none';
+        }
+        
+        // 自动调整textarea高度
+        document.querySelectorAll('textarea').forEach(textarea => {
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 300) + 'px';
+            });
+        });
+        
+        // 添加示例数据按钮
+        document.addEventListener('DOMContentLoaded', function() {
+            const buttonsDiv = document.querySelector('.buttons');
+            const exampleBtn = document.createElement('button');
+            exampleBtn.type = 'button';
+            exampleBtn.className = 'btn btn-secondary';
+            exampleBtn.textContent = '📝 加载示例';
+            exampleBtn.onclick = loadExample;
+            buttonsDiv.appendChild(exampleBtn);
+        });
+        
+        function loadExample() {
+            document.getElementById('url').value = 'https://jsonplaceholder.typicode.com/posts';
+            document.getElementById('headers').value = JSON.stringify({
+                "Content-Type": "application/json",
+                "User-Agent": "Backend-Tester/1.0"
+            }, null, 2);
+            document.getElementById('body').value = JSON.stringify({
+                "title": "测试标题",
+                "body": "这是一个测试请求体",
+                "userId": 1
+            }, null, 2);
+            document.querySelector('input[value="POST"]').checked = true;
+        }
+
+        // 显示帮助模态框
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+            document.body.style.overflow = 'hidden'; // 防止背景滚动
+        }
+
+        // 关闭帮助模态框
+        function closeHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+            document.body.style.overflow = 'auto'; // 恢复背景滚动
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('helpModal');
+            if (event.target === modal) {
+                closeHelp();
+            }
+        }
+
+        // ESC键关闭模态框
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeHelp();
+            }
+        });
+
+        // JSON格式化函数
+        function formatJSON(fieldId) {
+            const textarea = document.getElementById(fieldId);
+            const text = textarea.value.trim();
+            
+            if (!text) {
+                alert('请先输入JSON内容');
+                return;
+            }
+            
+            try {
+                // 尝试修复常见的JSON格式问题
+                let cleanedText = text
+                    .replace(/'/g, '"')  // 将单引号替换为双引号
+                    .replace(/(\w+):\s*([^",\s]+)(?=\s*,|\s*})/g, '$1: "$2"'); // 为没有引号的值添加引号
+                
+                const parsed = JSON.parse(cleanedText);
+                const formatted = JSON.stringify(parsed, null, 2);
+                textarea.value = formatted;
+                
+                // 显示成功提示
+                showToast('✅ JSON格式化成功！', 'success');
+            } catch (error) {
+                showToast('❌ JSON格式错误，请检查语法', 'error');
+                console.error('JSON格式化错误:', error);
+            }
+        }
+
+        // 显示提示信息
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            
+            // 添加样式
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: bold;
+                z-index: 10000;
+                animation: slideInRight 0.3s ease-out;
+                max-width: 300px;
+                word-wrap: break-word;
+            `;
+            
+            // 根据类型设置背景色
+            if (type === 'success') {
+                toast.style.background = 'linear-gradient(135deg, #28a745 0%, #20c997 100%)';
+            } else if (type === 'error') {
+                toast.style.background = 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)';
+            } else {
+                toast.style.background = 'linear-gradient(135deg, #17a2b8 0%, #138496 100%)';
+            }
+            
+            document.body.appendChild(toast);
+            
+            // 3秒后自动移除
+            setTimeout(() => {
+                toast.style.animation = 'slideOutRight 0.3s ease-out';
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // 添加动画样式
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideInRight {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOutRight {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
